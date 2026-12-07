@@ -19,9 +19,11 @@ internal class CloseToken(private val origin: Throwable?) {
         inline fun CloseToken.wrapCause(
             wrap: (Throwable) -> Throwable = ::ClosedByteChannelException
         ): Throwable? {
+            if (origin == null) return null
+            if (origin is CopyableThrowable<*>) {
+                origin.createCopy()?.let { return it }
+            }
             return when (origin) {
-                null -> null
-                is CopyableThrowable<*> -> origin.createCopy()
                 is CancellationException -> CancellationException(origin.message, origin)
                 else -> wrap(origin)
             }
