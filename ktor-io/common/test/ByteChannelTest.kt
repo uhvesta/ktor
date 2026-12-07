@@ -146,4 +146,38 @@ class ByteChannelTest {
         channel.flush()
         assertEquals(42, reader.await())
     }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun testCancelWithNullCopyCancellationException() = runTest {
+        class NullCopyCancellationException :
+            kotlinx.coroutines.CancellationException("cancelled"),
+            CopyableThrowable<NullCopyCancellationException> {
+            override fun createCopy(): NullCopyCancellationException? = null
+        }
+
+        val channel = ByteChannel()
+        channel.cancel(NullCopyCancellationException())
+        assertIs<kotlinx.coroutines.CancellationException>(channel.closedCause)
+        assertFailsWith<kotlinx.coroutines.CancellationException> {
+            channel.readByte()
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    @Test
+    fun testCancelWithNullCopyIOException() = runTest {
+        class NullCopyIOException :
+            IOException("io failure"),
+            CopyableThrowable<NullCopyIOException> {
+            override fun createCopy(): NullCopyIOException? = null
+        }
+
+        val channel = ByteChannel()
+        channel.cancel(NullCopyIOException())
+        assertIs<ClosedByteChannelException>(channel.closedCause)
+        assertFailsWith<ClosedReadChannelException> {
+            channel.readByte()
+        }
+    }
 }
